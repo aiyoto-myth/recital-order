@@ -835,14 +835,14 @@ function viasSeen(){ try{ var a = JSON.parse(localStorage.getItem('ro.vias') || 
 var SRC = (function(){ try{
   var q = new URLSearchParams(location.search), v = (q.get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || (q.get('a') ? 'aff' : '');
   VIA_EV = q.get('via') ? v : '';
-  var m = /^ro(\d{3})(-s)?$/.exec(v), seen = viasSeen();
+  var m = /^(ro\d{3}|rob\d{4})(-s)?$/.exec(v), seen = viasSeen();
   if(m && !m[2] && seen.indexOf(v) < 0){ seen.push(v); try{ localStorage.setItem('ro.vias', JSON.stringify(seen.slice(-20))); }catch(e){} }
   if(m && m[2]){
     VIA_EV = '';                                                    // counted only once this browser reads its own list
-    if(seen.indexOf('ro' + m[1]) >= 0) v = 'ro' + m[1];             // the recipient's own share link: still their own visit
+    if(seen.indexOf(m[1]) >= 0) v = m[1];             // the recipient's own share link: still their own visit
     else sessionStorage.setItem('ro.sp', v);
   }
-  if(m){ sessionStorage.setItem('ro.code', v); v = /-s$/.test(v) ? 'ros' : 'rol'; }
+  if(m){ sessionStorage.setItem('ro.code', v); v = (m[1].indexOf('rob') === 0 ? 'rob' : 'ro') + (/-s$/.test(v) ? 's' : 'l'); }   // rob0001 = bulk-list letters (11-30): same treatment, own groups robl / robs
   if(v){ sessionStorage.setItem('ro.src', v); return v; }
   return sessionStorage.getItem('ro.src') || '';
 }catch(e){ return ''; } })();
@@ -856,8 +856,8 @@ function shareDone(){
 /* the link someone passes on: a letter recipient's own code + "-s"; a second hop keeps the letter's -s code */
 function shareLink(){
   var seen = viasSeen(), own = seen.length ? seen[seen.length - 1] : '';
-  if(/^ro\d{3}$/.test(own)) return SITE + '?via=' + own + '-s';
-  if(/^ro\d{3}-s$/.test(VIA_CODE)) return SITE + '?via=' + VIA_CODE;
+  if(/^(ro\d{3}|rob\d{4})$/.test(own)) return SITE + '?via=' + own + '-s';
+  if(/^(ro\d{3}|rob\d{4})-s$/.test(VIA_CODE)) return SITE + '?via=' + VIA_CODE;
   return SITE + '?via=share';
 }
 var FUNNEL_EV = {'tool-start':1, 'roster-read':1, 'own-list':1, 'order-built':1, 'order-used':1, 'order-moved':1, 'print-order':1, 'print-quick':1, 'print-cards':1,
