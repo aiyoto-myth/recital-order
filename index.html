@@ -883,6 +883,41 @@ function drain(){
   setTimeout(function(){ SENDING = false; drain(); }, 700);
 }
 function trackOnce(name){ if(ONCE[name]) return; ONCE[name] = 1; track(name); }
+/* ---------- unified funnel events (12-06, marketing/FUNNEL_STANDARD.md; added on top, the events above are unchanged) ----------
+   u-start / u-result / u-export / u-wall / u-return / u-size-<tier>, each at most once per tab, each also sent as <event>.mail (this tab came
+   in on a letter's ?via= code, pass-on codes too) or <event>.web. Self-tests (?via=selftest*) send only <event>.selftest*, like track().
+   Here: u-size counts the routines in the visitor's own list (biggest show); the sample (or an edited sample) never counts. */
+var U_TIERS = ['1', '2', '3-5', '6-10', '11-20', '21-50', '51+'], U_DONE = {};
+var U_EV = ['u-start', 'u-result', 'u-export', 'u-wall', 'u-return'].concat(U_TIERS.map(function(t){ return 'u-size-' + t; }));
+function uTrack(name){
+  if(U_DONE[name]) return; U_DONE[name] = 1;
+  try{
+    if(SRC.indexOf('selftest') === 0){ track(name); return; }
+    track(name); track(name + '.' + (VIA_CODE ? 'mail' : 'web'));
+  }catch(e){}
+}
+function uTier(n){ return n >= 51 ? 6 : n >= 21 ? 5 : n >= 11 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : n >= 1 ? 0 : -1; }
+function uSize(n){   // every tier from the last one sent in this browser up to this one, once each (so u-size-X counts browsers that ever reached X)
+  var t = uTier(n), had = lsGet('ro.u.size', -1); if(typeof had !== 'number') had = -1;
+  for(var i = had + 1; i <= t; i++) uTrack('u-size-' + U_TIERS[i]);
+  if(t > had) lsSet('ro.u.size', t);
+}
+function uDay(){ return new Date().toISOString().slice(0, 10); }
+function uOwn(){ uTrack('u-start'); if(!lsGet('ro.u.day', '')) lsSet('ro.u.day', uDay()); }   // the day their own data was first saved, for u-return
+/* own routines: at least one, and fewer than half of them named like the sample's, so an edited sample doesn't count */
+function uMine(rs){
+  if(!rs || !rs.length) return false;
+  var sn = {}; SAMPLE.split('\n').forEach(function(l){ var i = l.indexOf(':'); if(i > 0) sn[l.slice(0, i).trim().toLowerCase()] = 1; });
+  return rs.filter(function(r){ return sn[String(r.name).trim().toLowerCase()]; }).length * 2 < rs.length;
+}
+function uShowN(sh){
+  if(!sh) return 0;
+  if(sh.routines.length) return !sh.sample && uMine(sh.routines) ? sh.routines.length : 0;
+  var t = String(sh.text || '').trim(); if(!t || t === SAMPLE.trim()) return 0;
+  try{ var rs = RO.parseRoster(t, {swap: SWAP}).routines; return uMine(rs) ? rs.length : 0; }catch(e){ return 0; }
+}
+function uSizeNow(){ var m = 0; S.shows.forEach(function(x){ m = Math.max(m, uShowN(x)); }); if(m) uSize(m); return m; }
+function uExport(){ var sh = show(); if(sh && sh.order && !sh.sample && uMine(sh.routines)) uTrack('u-export'); }
 
 function lsGet(k, d){ try{ var t = localStorage.getItem(k); return t ? JSON.parse(t) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -1067,6 +1102,7 @@ function readList(fromSample){
   sh._readText = text;
   trackOnce('tool-start'); track('roster-read');
   if(!fromSample && text.trim() !== SAMPLE.trim() && ownEnough(rs)){ sh.own = 1; perBrowser('own-list'); shareDone(); } else sh.own = 0;   // their own list: the real-need signal
+  if(!fromSample && uMine(rs)){ uOwn(); uSizeNow(); }   // 12-06 unified funnel
   renderAll();
   return true;
 }
@@ -1123,6 +1159,7 @@ function build(mode){
     var moved = keep ? o.filter(function(x, i){ return x !== sh.order[i]; }).length : 0;
     sh.order = o; normalize(sh); save();
     track(mode === 'more' ? 'order-more' : keep ? 'order-fixed' : 'order-built');
+    if(!sh.sample && uMine(sh.routines)) uTrack('u-result');   // 12-06 unified funnel: an order built from their own list
     if(keep) say((beforeN && after < beforeN ? 'Fixed ' + (beforeN - after) + ' quick change' + (beforeN - after === 1 ? '' : 's') + '. ' : '') + moved + ' routine' + (moved === 1 ? '' : 's') + ' moved.');
     renderAll();
   }
@@ -1437,7 +1474,7 @@ function today(){ try{ return new Date().toLocaleDateString('en-US', {year: 'num
 function foot(){ return '<p class="foot">Printed ' + esc(today()) + ' · Made with Recital Order, free at samsbench.com/recital-order</p>'; }
 function doPrint(html, ev){
   $('printArea').innerHTML = '<div class="pa">' + html + '</div>';
-  track(ev); usedOwn();
+  track(ev); usedOwn(); uExport();
   setTimeout(function(){ window.print(); }, 60);
 }
 function orderText(){
@@ -1508,14 +1545,14 @@ function csv(){
   var rows = [['Number', 'Act', 'Routine', 'Dancer']];
   sh.order.forEach(function(ri, p){ var r = sh.routines[ri]; (r.dancers.length ? r.dancers : ['']).forEach(function(d){ rows.push([p + 1, a1 ? (p < a1 ? 1 : 2) : 1, r.name, d]); }); });
   download((sh.name || 'recital') + ' running order.csv', '\ufeff' + rows.map(function(r){ return r.map(q).join(','); }).join('\r\n'), 'text/csv');
-  track('csv'); usedOwn();
+  track('csv'); usedOwn(); uExport();
 }
 function download(name, text, type){
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type})); a.download = name.replace(/[\\/:*?"<>|]+/g, '-');
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 500);
 }
 function copy(text, ev){
-  function ok(){ say('Copied.'); track(ev); usedOwn(); }
+  function ok(){ say('Copied.'); track(ev); usedOwn(); uExport(); }
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function(){ fallback(); });
   else fallback();
   function fallback(){ var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){ say('Couldn\'t copy. Select the text and copy by hand.'); } t.parentNode.removeChild(t); }
@@ -1538,7 +1575,7 @@ function renderPro(){
   }
 }
 function proGate(why){
-  track('pro-limit');
+  track('pro-limit'); uTrack('u-wall');
   say(why + ' is part of Pro (' + PRICE + ' once).');
   $('proSec').scrollIntoView({behavior: 'smooth'});
 }
@@ -1586,8 +1623,8 @@ function restore(file){
       var cut = !isPro() && o.shows.length > 1;
       var mine = S.shows.filter(ownText).length;
       if((mine || cut) && !confirm('Replace everything in Recital Order on this device with the backup' + (cut ? ' (first show only: more shows need Pro)' : '') + '?' + (mine ? '\n\nYour ' + (S.shows.length > 1 ? S.shows.length + ' shows' : 'list and running order') + ' here now will be gone. To keep them, cancel and save a backup file first.' : ''))) return;
-      if(cut) o.shows = o.shows.slice(0, 1);
-      S = {v: 2, cur: 0, shows: o.shows, dg: o.dg && typeof o.dg === 'object' ? o.dg : {}}; save(); $('roster').value = show().text; $('readOut').innerHTML = ''; renderAll(); say('Backup opened.'); track('restore');
+      if(cut){ o.shows = o.shows.slice(0, 1); uTrack('u-wall'); }
+      S = {v: 2, cur: 0, shows: o.shows, dg: o.dg && typeof o.dg === 'object' ? o.dg : {}}; save(); $('roster').value = show().text; $('readOut').innerHTML = ''; renderAll(); say('Backup opened.'); track('restore'); if(uSizeNow()) uOwn();
     }catch(e){ say('That file isn\'t a Recital Order backup.'); }
   };
   fr.readAsText(file);
@@ -1603,7 +1640,7 @@ $('sampleBtn').onclick = function(){
   if(!readList(true)) return;
   track('sample'); build('fresh');
 };
-$('roster').addEventListener('input', function(){ show().text = this.value; save(); });
+$('roster').addEventListener('input', function(){ show().text = this.value; save(); if(!U_DONE['u-start'] && uShowN({routines: [], text: this.value})) uOwn(); });
 $('gapMinus').onclick = function(){ var sh = show(); if(!busyNo() && sh.gap > 1){ sh.gap--; save(); renderAll(); track('gap-change'); } };
 $('gapPlus').onclick = function(){ var sh = show(); if(!busyNo() && sh.gap < 10){ sh.gap++; save(); renderAll(); track('gap-change'); } };
 $('interSel').onchange = function(){ var sh = show(); if(busyNo()) return; sh.act1 = parseInt(this.value, 10); normalize(sh); save(); renderAll(); };
@@ -1674,6 +1711,8 @@ function takePro(){ PRO = lsGet(PROKEY, null); renderPro(); drawWhenFree(); }
 
 var SAMPLE = "Junior Jazz Small Group: Zoe C, Leo D, Rosie B, Elena P, Emma H\nSenior Contemporary - Glass: Ivy E, Maya B, Quinn B, Elena P, Josie G, Olivia W\nTap II: Lena S, Kira W, Rosie R, Emma C, Freya C, Mia R, Hannah B, Isla K, Theo S, Nina J, Maya E, Willow L\nTiny Tots Ballet (3-4): Owen E, Nina F, Willow D, Nina C, Paige B, Hannah W, Clara R, Willow K\nKinder Ballet: Harper G, Elena L, Tess S, Piper F\nHip Hop Teens: Sadie R, Lucy C, Chloe T, Olivia F, Stella P, Ella H, Leah W\nLyrical I: Paige L, Rosie R, Stella S, Freya C, Daisy M, Nora T\nHip Hop Kids: Theo W, Piper N, Ella H, Hannah B\nSolo - Elena: Elena P\nKinder Tap: Ella W, Freya H, Amelia N, Stella S\nCompany Hip Hop: Harper M, Lily H, Emma H, Ivy E, Zoe W, Leo D, Rosie B, Maya B, Quinn B, Olivia W, Elena B\nBallet II: Sadie R, Leah F, Nora H, Nora P, Maya E, Daisy H, Clara W\nTrio - Hold On: Emma W, Harper M, Rosie B\nCompany Tap - Sing Sing Sing: Rosie B, Elena P, Olivia W, Leo D, Quinn B, Emma H, Ivy E, Josie G, Lily H\nTiny Tots Tap (3-4): Lucy P, Chloe K, June G, Hazel F\nContemporary Teens: Lena S, Lily K, Hannah B, Jade N, Violet K, Leah W\nBallet I: Daisy C, Paige L, Mia R, Jade N, Eli F, June B\nAcro Kids: Olivia K, Sadie M, Nina J, Nora P, Ava E, Clara W\nJazz I: Leah F, Leah B, Kira W, Ava S, Ava E, Willow L, Nora T, Harper S\nSolo - Emma: Emma H\nTap I: Ella S, Sadie M, Piper F, June D, Lily G\nSolo - Josie: Josie G\nDuet - Ava & Mia: Ivy E, Quinn B\nJazz II: Daisy C, Lily K, Brooke R, Lucy N, June D, Nora H, Quinn N, Theo S, Stella P, Amelia N\nCompany Jazz - Shake It: Emma H, Zoe W, Zoe C, Emma W, Ivy E, Josie G, Elena P, Lily H, Paige N, Olivia W, Rosie B, Quinn B\nMusical Theatre: Chloe T, Kira L, Ella S, Leah B, Tess S, Lucy N, Isla K, Daisy H, Ava S, Harper S, Amelia N\nSolo - Zoe: Zoe C\nCompany Lyrical - Rivers: Rosie B, Emma H, Lily H, Ivy E, Elena P, Emma W, Olivia W, Maya B, Elena B, Quinn B\nFinale and bows: ";
 renderAll();
+/* 12-06 unified funnel: a browser that already holds their own list saved on an earlier day (or before these events existed) is a return */
+try{ if(uSizeNow()){ var uD = lsGet('ro.u.day', ''); if(!uD){ uD = '0000-before-1206'; lsSet('ro.u.day', uD); } if(uD < uDay()) uTrack('u-return'); } }catch(e){}
 try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } }); }).observe($('proSec')); }catch(e){}
 if(GC_CODE && GC_CODE.indexOf('*') < 0){ var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count'); document.head.appendChild(gs); }
 (function(){
@@ -1684,6 +1723,7 @@ if(GC_CODE && GC_CODE.indexOf('*') < 0){ var gs = document.createElement('script
   if(q.get('bought') === '1' && !isPro()) setTimeout(function(){ $('proSec').scrollIntoView(); $('proKey').focus(); }, 400);
   if(via.indexOf('selftest') === 0 && q.get('fire') === 'all'){   // live check only: every funnel event once (sent as "<event>.selftest")
     Object.keys(FUNNEL_EV).forEach(function(n){ track(n); });
+    U_EV.forEach(function(n){ uTrack(n); });   // 12-06 unified funnel
   }
 })();
 /* ---------- paid pass-on links (11-30; the same block in 15 tools, only its last line differs) ----------
