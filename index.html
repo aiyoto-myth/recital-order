@@ -299,18 +299,18 @@ Mia	Kim	Tiny Tots Ballet</code>
   <section id="proSec">
     <div>
       <h2>Recital Order Pro</h2>
-      <p class="price"><span id="proPrice">$29</span> <span style="font-size:20px">once</span></p>
+      <p class="price"><span id="proPrice">$5</span> <span style="font-size:20px">a month, first month free</span></p>
       <ul>
         <li><b>Split into shows:</b> paste every routine once, pick 2 to 6 shows, and it shares them out evenly while keeping each dancer's routines in one show. Company numbers can go in every show.</li>
         <li><b>Backstage quick-change list</b> with a helper column</li>
         <li><b>Each dancer's numbers:</b> printable cards, text for parent emails, CSV</li>
       </ul>
-      <p>One payment, no subscription. Building and checking the order stays free.</p>
+      <p>Cancel any time on Whop. Cancel before the free month is up and you pay nothing. Building and checking the order stays free.</p>
     </div>
     <div>
       <div id="proBuy">
-        <p><a class="btn tape" id="buyLink" href="#" rel="noopener">Get Pro</a></p>
-        <label for="proKey"><b>Already bought? Enter the email you paid with, or a gift code.</b></label>
+        <p><a class="btn tape" id="buyLink" href="#" rel="noopener">Get Pro: first month free</a></p>
+        <label for="proKey"><b>Already have Pro? Enter the email you paid with, or a gift code.</b></label>
         <div class="row" style="margin-top:6px"><input type="text" id="proKey" autocomplete="email" style="flex:1 1 200px"><button class="btn ghost" id="proGo" type="button">Unlock</button></div>
         <p id="proMsg" aria-live="polite"></p>
       </div>
@@ -811,9 +811,9 @@ var $ = function(id){ return document.getElementById(id); };
 var SITE = 'https://samsbench.com/recital-order/';
 var APP_KEY = 'recital-order';
 var VERIFY_URL = 'https://app-bizz-api.whop.site/api/verify';
-var CHECKOUT_HOME = 'https://whop.com/checkout/ch_hSKpRykRGEUh9jD/';
-var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_WK58kS06PCWay';
-var PRICE = '$29';
+var CHECKOUT_HOME = 'https://whop.com/checkout/ch_yWFroFtJ0yuUXHC/';   // 12-16 user: first month free, then $5/month (plan_QYquuvGPEqqsd; was $29 one-time plan_WK58kS06PCWay, its buyers stay Pro); returns to SITE?bought=1
+var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_QYquuvGPEqqsd';   // same monthly plan; used with ?a=<affiliate>
+var PRICE = '$5';
 /* 11-25 (attack fix #6, user approved): gift codes are checked by app-bizz-api; their fingerprints are no longer in this
    page, so they can't be cracked offline. build.py writes them to gift_hashes.json for the server (apps/_whop-api/sync_gifts.py).
    giftAsk(h) asks the server once; GIFT keeps the old call sites working. */
@@ -932,6 +932,17 @@ function say(t){ var e = $('toast'); e.textContent = t; e.hidden = false; clearT
                        lock (keep its number), lockAt (that number, 0-based), noChange, every (in every show when splitting), auto}]} */
 var PLACE = ['Anywhere', 'Early (first third)', 'Late (last third)', 'Opens the show', 'Closes the show'];
 var PRO = lsGet(PROKEY, null);
+/* 12-16 user: Pro is now monthly, so an email unlock is re-checked once a week; a cancelled or lapsed plan stops being Pro.
+   A failed check (offline, server down) keeps Pro. Gift codes are not re-checked. Old one-time buyers stay valid on the server. */
+function recheckPro(){
+  if(!PRO || typeof PRO.email !== 'string' || Date.now() - (+PRO.checked || 0) < 7 * 864e5) return;
+  try{ fetch(VERIFY_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({app: APP_KEY, email: PRO.email})})
+    .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(!j || !j.ok || !PRO || typeof PRO.email !== 'string') return;
+      if(j.valid){ PRO.checked = Date.now(); lsSet(PROKEY, PRO); }
+      else { PRO = null; try{ localStorage.removeItem(PROKEY); }catch(e){} track('pro-lapsed'); renderAll(); }
+    }).catch(function(){}); }catch(e){}
+}
 function isPro(){ return !!(PRO && (PRO.email || PRO.gift)); }
 function newShow(name){ return {uid: Math.random().toString(36).slice(2, 10), name: name || 'My recital', text: '', routines: [], gap: 3, act1: -1, order: null, dancerGap: {}, sample: false}; }
 function tidy(S){   // a saved state made safe to use
@@ -1571,12 +1582,12 @@ function renderPro(){
     $('proState').innerHTML = '<p class="okmsg">Pro is on for this browser' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + '. Thank you.</p><p>"Split into shows" is at the top of the page. On another computer, enter the same email or code there.</p>';
   } else {
     $('proBuy').hidden = false;
-    $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="okmsg">Thanks for buying! Enter the email you paid with to unlock.</p>' : '';
+    $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="okmsg">Thanks! Enter the email you paid with to unlock.</p>' : '';
   }
 }
 function proGate(why){
   track('pro-limit'); uTrack('u-wall');
-  say(why + ' is part of Pro (' + PRICE + ' once).');
+  say(why + ' is part of Pro (first month free, then ' + PRICE + ' a month).');
   $('proSec').scrollIntoView({behavior: 'smooth'});
 }
 function sha256hex(s){
@@ -1602,7 +1613,7 @@ function unlock(){
     .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(j){
       unlocking = false;
-      if(j && j.ok && j.valid){ PRO = {email: v.toLowerCase()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
+      if(j && j.ok && j.valid){ PRO = {email: v.toLowerCase(), checked: Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
       else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No purchase found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
       else throw new Error('bad reply');
     }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Check your connection and try again in a few minutes.</span>'; });
@@ -1711,6 +1722,7 @@ function takePro(){ PRO = lsGet(PROKEY, null); renderPro(); drawWhenFree(); }
 
 var SAMPLE = "Junior Jazz Small Group: Zoe C, Leo D, Rosie B, Elena P, Emma H\nSenior Contemporary - Glass: Ivy E, Maya B, Quinn B, Elena P, Josie G, Olivia W\nTap II: Lena S, Kira W, Rosie R, Emma C, Freya C, Mia R, Hannah B, Isla K, Theo S, Nina J, Maya E, Willow L\nTiny Tots Ballet (3-4): Owen E, Nina F, Willow D, Nina C, Paige B, Hannah W, Clara R, Willow K\nKinder Ballet: Harper G, Elena L, Tess S, Piper F\nHip Hop Teens: Sadie R, Lucy C, Chloe T, Olivia F, Stella P, Ella H, Leah W\nLyrical I: Paige L, Rosie R, Stella S, Freya C, Daisy M, Nora T\nHip Hop Kids: Theo W, Piper N, Ella H, Hannah B\nSolo - Elena: Elena P\nKinder Tap: Ella W, Freya H, Amelia N, Stella S\nCompany Hip Hop: Harper M, Lily H, Emma H, Ivy E, Zoe W, Leo D, Rosie B, Maya B, Quinn B, Olivia W, Elena B\nBallet II: Sadie R, Leah F, Nora H, Nora P, Maya E, Daisy H, Clara W\nTrio - Hold On: Emma W, Harper M, Rosie B\nCompany Tap - Sing Sing Sing: Rosie B, Elena P, Olivia W, Leo D, Quinn B, Emma H, Ivy E, Josie G, Lily H\nTiny Tots Tap (3-4): Lucy P, Chloe K, June G, Hazel F\nContemporary Teens: Lena S, Lily K, Hannah B, Jade N, Violet K, Leah W\nBallet I: Daisy C, Paige L, Mia R, Jade N, Eli F, June B\nAcro Kids: Olivia K, Sadie M, Nina J, Nora P, Ava E, Clara W\nJazz I: Leah F, Leah B, Kira W, Ava S, Ava E, Willow L, Nora T, Harper S\nSolo - Emma: Emma H\nTap I: Ella S, Sadie M, Piper F, June D, Lily G\nSolo - Josie: Josie G\nDuet - Ava & Mia: Ivy E, Quinn B\nJazz II: Daisy C, Lily K, Brooke R, Lucy N, June D, Nora H, Quinn N, Theo S, Stella P, Amelia N\nCompany Jazz - Shake It: Emma H, Zoe W, Zoe C, Emma W, Ivy E, Josie G, Elena P, Lily H, Paige N, Olivia W, Rosie B, Quinn B\nMusical Theatre: Chloe T, Kira L, Ella S, Leah B, Tess S, Lucy N, Isla K, Daisy H, Ava S, Harper S, Amelia N\nSolo - Zoe: Zoe C\nCompany Lyrical - Rivers: Rosie B, Emma H, Lily H, Ivy E, Elena P, Emma W, Olivia W, Maya B, Elena B, Quinn B\nFinale and bows: ";
 renderAll();
+recheckPro();
 /* 12-06 unified funnel: a browser that already holds their own list saved on an earlier day (or before these events existed) is a return */
 try{ if(uSizeNow()){ var uD = lsGet('ro.u.day', ''); if(!uD){ uD = '0000-before-1206'; lsSet('ro.u.day', uD); } if(uD < uDay()) uTrack('u-return'); } }catch(e){}
 try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } }); }).observe($('proSec')); }catch(e){}
