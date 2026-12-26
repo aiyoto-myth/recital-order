@@ -7,6 +7,7 @@
 <title>Recital Order: a running order where every dancer has time to change</title>
 <meta name="description" content="Free recital running order builder for dance studios. Paste your routines and who is in them. It finds an order with enough numbers between each dancer's routines for costume changes, then you drag it to taste.">
 <link rel="canonical" href="https://samsbench.com/recital-order/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141116'/%3E%3Crect x='2' y='24' width='28' height='5' rx='1.5' fill='%23f2c230'/%3E%3Crect x='6' y='6' width='20' height='3.5' rx='1.5' fill='%23fbf6ec'/%3E%3Crect x='6' y='12' width='15' height='3.5' rx='1.5' fill='%23f2c230'/%3E%3Crect x='6' y='18' width='18' height='3.5' rx='1.5' fill='%23fbf6ec'/%3E%3C/svg%3E">
 <meta property="og:title" content="Recital Order: no more index cards on the studio floor">
 <meta property="og:description" content="Paste your routines, get a running order with time for every costume change. Free, no sign-up.">
 <meta property="og:url" content="https://samsbench.com/recital-order/">
@@ -44,6 +45,9 @@ button{cursor:pointer}
 .hero h1{font-weight:900;font-size:clamp(40px,7vw,78px);text-transform:uppercase}
 .hero h1 span{background:var(--tape);color:var(--tapeInk);padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .hero p{font-size:19px;margin:14px 0 0;max-width:34em}
+.hero .acts{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+.hero .btn.ghost{color:var(--wingInk);border-color:var(--wingInk)}
+.sampleBar{background:var(--closeBg);border:1px solid #dfb56c;border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;font-size:15px}
 .cards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .cards li{background:var(--wing2);border-left:5px solid var(--tape);padding:8px 12px;border-radius:4px}
 .cards b{display:block}
@@ -205,6 +209,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;font-size:15px}
       <div>
         <h1>Every dancer gets <span>time to change.</span></h1>
         <p>Paste your routines and who is in each one. You get a running order with enough numbers between each dancer's routines for a costume change. Then drag it around until it feels like your show.</p>
+        <div class="acts"><button class="btn tape" id="heroPaste" type="button">Paste my routines</button><button class="btn ghost" id="heroSample" type="button">Try a sample recital</button></div>
       </div>
       <ul class="cards">
         <li><b>No index cards on the floor</b>Copy straight from your class lists or a spreadsheet.</li>
@@ -226,6 +231,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;font-size:15px}
         <div class="row" style="margin-top:8px">
           <button class="btn" id="readBtn" type="button">Read my list</button>
           <button class="btn ghost" id="sampleBtn" type="button">Try a sample recital</button>
+          <button class="btn ghost small" id="clearRosterBtn" type="button" hidden>Clear sample &amp; start mine</button>
         </div>
         <details class="formats">
           <summary>Other ways to paste</summary>
@@ -300,18 +306,20 @@ Mia	Kim	Tiny Tots Ballet</code>
     <div>
       <h2>Recital Order Pro</h2>
       <p class="price"><span id="proPrice">$5</span> <span style="font-size:20px">a month, first month free</span></p>
+      <p><b>Free forever:</b> unlimited routines &amp; dancers in one show, quick-change solver, drag-and-drop, opener/closer/act locks, plus printable &amp; copyable running order.</p>
+      <p><b>Pro unlocks:</b></p>
       <ul>
-        <li><b>Split into shows:</b> paste every routine once, pick 2 to 6 shows, and it shares them out evenly while keeping each dancer's routines in one show. Company numbers can go in every show.</li>
+        <li><b>Split into shows:</b> paste every routine once, pick 2 to 6 shows, and it shares them out evenly while keeping each dancer's routines (and siblings) in one show. Company numbers can go in every show.</li>
         <li><b>Backstage quick-change list</b> with a helper column</li>
         <li><b>Each dancer's numbers:</b> printable cards, text for parent emails, CSV</li>
       </ul>
-      <p>Cancel any time on Whop. Cancel before the free month is up and you pay nothing. Building and checking the order stays free.</p>
+      <p>Cancel any time on Whop. Cancel before the free month is up and you pay nothing.</p>
     </div>
     <div>
       <div id="proBuy">
-        <p><a class="btn tape" id="buyLink" href="#" rel="noopener">Get Pro: first month free</a></p>
+        <p><a class="btn tape" id="buyLink" href="#" target="_blank" rel="noopener noreferrer">Get Pro: first month free</a></p>
         <label for="proKey"><b>Already have Pro? Enter the email you paid with, or a gift code.</b></label>
-        <div class="row" style="margin-top:6px"><input type="text" id="proKey" autocomplete="email" style="flex:1 1 200px"><button class="btn ghost" id="proGo" type="button">Unlock</button></div>
+        <div class="row" style="margin-top:6px"><input type="text" id="proKey" autocomplete="email" placeholder="email you paid with, or gift code" style="flex:1 1 200px"><button class="btn ghost" id="proGo" type="button">Unlock</button></div>
         <p id="proMsg" aria-live="polite"></p>
       </div>
       <div id="proState"></div>
@@ -334,7 +342,7 @@ Mia	Kim	Tiny Tots Ballet</code>
     </ol>
   </section>
 </main>
-<footer><div class="wrap">Recital Order is a small independent tool from <a href="https://samsbench.com/">samsbench</a>. More small tools at <a href="https://samsbench.com/">samsbench.com</a>. Your lists never leave this browser.</div><p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></footer>
+<footer><div class="wrap"><p style="margin:0">Recital Order is a small independent tool from Sam's Bench · <a href="https://samsbench.com/">All tools at samsbench.com</a>. Your lists never leave this browser.</p><p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></div></footer>
 <div id="printArea"></div>
 <div class="toast" id="toast" hidden></div>
 <div class="dlgWrap" id="dlg" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgBody"></div></div></div>
@@ -1251,7 +1259,11 @@ function renderOrder(){
   else if(FINDSEL) matches.forEach(function(i){ if(RO.nameKey(P.names[i]) === FINDSEL) sel = i; });
   var mine = {};
   (sel >= 0 ? [sel] : matches.slice(0, 12)).forEach(function(d){ P.dancers[d].forEach(function(r){ mine[pos[r]] = 1; }); });
-  var h = '<ol class="ro" id="roList">';
+  var h = '';
+  if(sh.sample){
+    h += '<div class="sampleBar"><span><b>Viewing sample recital</b> (' + sh.routines.length + ' routines). Drag any routine to try it, or clear the sample to paste yours.</span><button type="button" class="btn small" id="clearSampleOrderBtn">Clear sample &amp; start mine</button></div>';
+  }
+  h += '<ol class="ro" id="roList">';
   sh.order.forEach(function(ri, p){
     if(a1 && p === a1) h += '<li class="inter" aria-label="Intermission">Intermission</li>';
     var r = sh.routines[ri], ns = notes[p] || [], isBad = cs.some(function(c){ return c.a === p || c.b === p; }) || probOf[ri];
@@ -1295,6 +1307,12 @@ function renderOrder(){
 function renderAll(){
   var sh = show();
   if($('roster').value !== sh.text && document.activeElement !== $('roster')) $('roster').value = sh.text;
+  var clr = $('clearRosterBtn');
+  if(clr){
+    var hasText = !!(sh.text.trim() || sh.routines.length);
+    clr.hidden = !hasText;
+    clr.textContent = sh.sample ? 'Clear sample & start mine' : 'Clear list';
+  }
   renderShows(); renderRules(); renderOrder(); renderPro();
 }
 
@@ -1464,6 +1482,7 @@ document.addEventListener('click', function(e){
   var sb = t.closest && t.closest('[data-show]');
   if(sb){ if(busyNo()) return; S.cur = +sb.getAttribute('data-show'); save(); FIND = ''; FINDSEL = ''; $('findIn').value = ''; $('readOut').innerHTML = ''; $('roster').value = show().text; renderAll(); return; }
   var id = t.closest && t.closest('button') ? t.closest('button').id : '';
+  if(id === 'clearSampleOrderBtn'){ clearCurrentShow(true); return; }
   if(id === 'splitShow'){ if(!busyNo()) openSplit(); }
   if(id === 'addShow'){
     if(!isPro()){ proGate('More than one show'); return; }
@@ -1483,18 +1502,22 @@ document.addEventListener('keydown', function(e){
 /* ---------- outputs ---------- */
 function today(){ try{ return new Date().toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric'}); }catch(e){ return ''; } }
 function foot(){ return '<p class="foot">Printed ' + esc(today()) + ' · Made with Recital Order, free at samsbench.com/recital-order</p>'; }
+var PRINT_EXPLICIT = false;
 function doPrint(html, ev){
+  PRINT_EXPLICIT = true;
   $('printArea').innerHTML = '<div class="pa">' + html + '</div>';
   track(ev); usedOwn(); uExport();
-  setTimeout(function(){ window.print(); }, 60);
+  setTimeout(function(){ window.print(); setTimeout(function(){ PRINT_EXPLICIT = false; }, 1000); }, 60);
 }
 function orderText(){
-  var sh = show(), a1 = act1Of(sh), t = sh.name + ': running order\n\n';
+  var sh = show(); if(!sh.order) return '';
+  var a1 = act1Of(sh), t = sh.name + ': running order\n\n';
   sh.order.forEach(function(ri, p){ if(a1 && p === a1) t += '\n--- Intermission ---\n\n'; t += (p + 1) + '. ' + sh.routines[ri].name + '\n'; });
   return t + '\nMade with Recital Order: ' + SITE + '?via=text\n';
 }
-function printOrder(){
-  var sh = show(), P = problem(sh), cs = RO.conflicts(P, sh.order), a1 = P.act1, bad = {};
+function orderPrintHtml(){
+  var sh = show(); if(!sh.order) return '<p>Build a running order first, then print.</p>';
+  var P = problem(sh), cs = RO.conflicts(P, sh.order), a1 = P.act1, bad = {};
   cs.forEach(function(c){ bad[c.b] = (bad[c.b] || []).concat(P.names[c.d]); });
   var h = '<h1>' + esc(sh.name) + '</h1><p class="sub">Running order · ' + sh.routines.length + ' routines · about ' + hm(sh.routines.length * 3.5 + (a1 ? 15 : 0)) + ' · at least ' + sh.gap + ' numbers between a dancer\'s routines</p><table><tr><th>#</th><th>Routine</th><th>Dancers</th></tr>';
   sh.order.forEach(function(ri, p){
@@ -1502,8 +1525,16 @@ function printOrder(){
     var r = sh.routines[ri];
     h += '<tr><td class="n">' + (p + 1) + '</td><td><b>' + esc(r.name) + '</b>' + (bad[p] ? '<br><span class="warnq">Quick change: ' + esc(bad[p].join(', ')) + '</span>' : '') + '</td><td class="who">' + esc(r.dancers.join(', ')) + '</td></tr>';
   });
-  doPrint(h + '</table>' + foot(), 'print-order');
+  return h + '</table>' + foot();
 }
+function printOrder(){
+  if(!show().order) return;
+  doPrint(orderPrintHtml(), 'print-order');
+}
+window.addEventListener('beforeprint', function(){
+  if(!PRINT_EXPLICIT) $('printArea').innerHTML = '<div class="pa">' + orderPrintHtml() + '</div>';
+});
+window.addEventListener('afterprint', function(){ PRINT_EXPLICIT = false; });
 function quickList(){
   var sh = show(), P = problem(sh), pos = RO.posOf(sh.order), a1 = P.act1, hard = [], limit = [];
   P.dancers.forEach(function(rs, d){
@@ -1521,7 +1552,8 @@ function quickList(){
 }
 function printQuick(){
   if(!isPro()){ proGate('The backstage quick-change list'); return; }
-  var sh = show(), q = quickList(), P = q.P;
+  var sh = show(); if(!sh.order) return;
+  var q = quickList(), P = q.P;
   function rows(list){ return list.map(function(x){ return '<tr><td class="n">' + (x.a + 1) + '</td><td><b>' + esc(P.names[x.d]) + '</b></td><td>#' + (x.a + 1) + ' ' + esc(sh.routines[sh.order[x.a]].name) + '</td><td>#' + (x.b + 1) + ' ' + esc(sh.routines[sh.order[x.b]].name) + '</td><td>' + (x.bt === 0 ? 'none' : x.bt) + '</td><td class="helper"></td></tr>'; }).join(''); }
   var head = '<tr><th>After #</th><th>Dancer</th><th>Out of</th><th>Into</th><th>Numbers to change</th><th>Helper</th></tr>';
   var h = '<h1>' + esc(sh.name) + '</h1><p class="sub">Backstage quick changes · rule: ' + sh.gap + ' numbers between a dancer\'s routines</p>';
@@ -1538,24 +1570,26 @@ function dancerRows(){
 }
 function printCards(){
   if(!isPro()){ proGate('Dancer cards'); return; }
-  var sh = show();
+  var sh = show(); if(!sh.order) return;
   var h = '<h1>' + esc(sh.name) + '</h1><p class="sub">Each dancer\'s numbers' + (act1Of(sh) ? ' · intermission after #' + act1Of(sh) : '') + '</p><div class="cards">';
   dancerRows().forEach(function(x){ h += '<div class="card"><h3>' + esc(x.name) + '</h3><ol>' + x.items.map(function(it){ return '<li value="' + it.n + '">' + esc(it.name) + '</li>'; }).join('') + '</ol></div>'; });
   doPrint(h + '</div>' + foot(), 'print-cards');
 }
 function cardsText(){
-  var sh = show(), a1 = act1Of(sh);
+  var sh = show(); if(!sh.order) return '';
+  var a1 = act1Of(sh);
   return sh.name + ': each dancer\'s numbers' + (a1 ? ' (intermission after #' + a1 + ')' : '') + '\n\n' + dancerRows().map(function(x){
     return x.name + ': ' + x.items.map(function(it){ return '#' + it.n + ' ' + it.name; }).join(', ');
   }).join('\n') + '\n';
 }
 function csv(){
   if(!isPro()){ proGate('CSV export'); return; }
-  var sh = show(), a1 = act1Of(sh);
-  var q = function(s){ s = String(s); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  var sh = show(); if(!sh.order) return;
+  var a1 = act1Of(sh);
+  var q = function(s){ s = String(s == null ? '' : s); if(/^[\s]*[=+\-@]|^[\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   var rows = [['Number', 'Act', 'Routine', 'Dancer']];
   sh.order.forEach(function(ri, p){ var r = sh.routines[ri]; (r.dancers.length ? r.dancers : ['']).forEach(function(d){ rows.push([p + 1, a1 ? (p < a1 ? 1 : 2) : 1, r.name, d]); }); });
-  download((sh.name || 'recital') + ' running order.csv', '\ufeff' + rows.map(function(r){ return r.map(q).join(','); }).join('\r\n'), 'text/csv');
+  download((sh.name || 'recital') + ' running order.csv', '\ufeff' + rows.map(function(r){ return r.map(q).join(','); }).join('\r\n'), 'text/csv;charset=utf-8');
   track('csv'); usedOwn(); uExport();
 }
 function download(name, text, type){
@@ -1635,13 +1669,26 @@ function restore(file){
       var mine = S.shows.filter(ownText).length;
       if((mine || cut) && !confirm('Replace everything in Recital Order on this device with the backup' + (cut ? ' (first show only: more shows need Pro)' : '') + '?' + (mine ? '\n\nYour ' + (S.shows.length > 1 ? S.shows.length + ' shows' : 'list and running order') + ' here now will be gone. To keep them, cancel and save a backup file first.' : ''))) return;
       if(cut){ o.shows = o.shows.slice(0, 1); uTrack('u-wall'); }
-      S = {v: 2, cur: 0, shows: o.shows, dg: o.dg && typeof o.dg === 'object' ? o.dg : {}}; save(); $('roster').value = show().text; $('readOut').innerHTML = ''; renderAll(); say('Backup opened.'); track('restore'); if(uSizeNow()) uOwn();
+      S = tidy({v: 2, cur: 0, shows: o.shows, dg: o.dg && typeof o.dg === 'object' ? o.dg : {}}); save(); $('roster').value = show().text; $('readOut').innerHTML = ''; renderAll(); say('Backup opened.'); track('restore'); if(uSizeNow()) uOwn();
     }catch(e){ say('That file isn\'t a Recital Order backup.'); }
   };
   fr.readAsText(file);
 }
 
 /* ---------- wire up ---------- */
+function clearCurrentShow(focusBox){
+  if(busyNo()) return;
+  var sh = show();
+  if(!sh.sample && (ownText(sh) || $('roster').value.trim()) && !confirm('Clear your routines and running order for "' + sh.name + '"?')) return;
+  sh.text = ''; sh.routines = []; sh.order = null; sh.sample = false; sh.act1 = -1; sh._readText = '';
+  FIND = ''; FINDSEL = ''; $('findIn').value = ''; $('readOut').innerHTML = ''; $('roster').value = '';
+  save(); renderAll();
+  if(focusBox){ $('s1').scrollIntoView({behavior: 'smooth'}); setTimeout(function(){ $('roster').focus(); }, 350); }
+  say('Cleared. Paste your own routines to begin.');
+}
+$('heroPaste').onclick = function(){ $('s1').scrollIntoView({behavior: 'smooth'}); setTimeout(function(){ $('roster').focus(); }, 350); };
+$('heroSample').onclick = function(){ $('sampleBtn').click(); };
+$('clearRosterBtn').onclick = function(){ clearCurrentShow(true); };
 $('readBtn').onclick = function(){ readList(); };
 $('sampleBtn').onclick = function(){
   if(busyNo()) return;
@@ -1651,7 +1698,7 @@ $('sampleBtn').onclick = function(){
   if(!readList(true)) return;
   track('sample'); build('fresh');
 };
-$('roster').addEventListener('input', function(){ show().text = this.value; save(); if(!U_DONE['u-start'] && uShowN({routines: [], text: this.value})) uOwn(); });
+$('roster').addEventListener('input', function(){ show().text = this.value; save(); if($('clearRosterBtn')) $('clearRosterBtn').hidden = !(this.value.trim() || show().routines.length); if(!U_DONE['u-start'] && uShowN({routines: [], text: this.value})) uOwn(); });
 $('gapMinus').onclick = function(){ var sh = show(); if(!busyNo() && sh.gap > 1){ sh.gap--; save(); renderAll(); track('gap-change'); } };
 $('gapPlus').onclick = function(){ var sh = show(); if(!busyNo() && sh.gap < 10){ sh.gap++; save(); renderAll(); track('gap-change'); } };
 $('interSel').onchange = function(){ var sh = show(); if(busyNo()) return; sh.act1 = parseInt(this.value, 10); normalize(sh); save(); renderAll(); };
@@ -1678,6 +1725,7 @@ $('csvBtn').onclick = csv;
 $('backupBtn').onclick = backup;
 $('restoreIn').onchange = function(){ if(this.files[0]) restore(this.files[0]); this.value = ''; };
 $('buyLink').addEventListener('click', function(){ track('buy-click'); });
+$('buyLink').addEventListener('auxclick', function(e){ if(e.button === 1) track('buy-click'); });
 $('proGo').onclick = unlock;
 $('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
 $('dlg').addEventListener('click', function(e){ if(e.target === this) this.hidden = true; });
