@@ -902,10 +902,11 @@ function shareLink(){
 }
 var FUNNEL_EV = {'tool-start':1, 'roster-read':1, 'own-list':1, 'order-built':1, 'order-used':1, 'order-moved':1, 'print-order':1, 'print-quick':1, 'print-cards':1,
                  'pro-view':1, 'pro-limit':1, 'buy-click':1, 'pro-unlocked':1, 'pro-gift':1, 'share-copy':1};
-var ONCE = {}, QUEUE = [], SENDING = false, GC_READY = 0;
+var ONCE = {}, QUEUE = [], SENDING = false, GC_READY = 0, GC_WAITS = 0;
 /* One hit every 700 ms; the first waits 1.5 s for count.js's own pageview. GoatCounter drops more than ~4/s per visitor (bizz-handbell 11-24). */
 function track(name){
   try{
+    if(QUEUE.length >= 200) return;
     if(SRC.indexOf('selftest') === 0){ QUEUE.push(name + '.' + SRC); drain(); return; }   // self-tests only ever send "<event>.selftest*" (media-c 11-24), never the real names
     if(SRC && FUNNEL_EV[name]) QUEUE.push(name + '.' + SRC);
     QUEUE.push(name); drain();
@@ -913,7 +914,7 @@ function track(name){
 }
 function drain(){
   if(SENDING || !QUEUE.length || !GC_CODE || GC_CODE.indexOf('*') >= 0) return;
-  if(!(window.goatcounter && window.goatcounter.count)){ SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 400); return; }
+  if(!(window.goatcounter && window.goatcounter.count)){ if(++GC_WAITS > 75){ QUEUE.length = 0; return; } SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 400); return; }
   if(!GC_READY){ GC_READY = Date.now(); }
   if(Date.now() - GC_READY < 1500){ SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 1500 - (Date.now() - GC_READY)); return; }
   var n = QUEUE.shift(); SENDING = true;
@@ -1174,13 +1175,20 @@ function perBrowser(name){
 function usedOwn(){ var sh = S.shows[S.cur]; if(sh && sh.own) perBrowser('order-used'); }
 
 /* ---------- build (in a worker so the page stays responsive) ---------- */
-var worker = null, running = false;
+var worker = null, workerUrl = null, running = false;
+function killWorker(){
+  if(worker){ try{ worker.terminate(); }catch(e){} worker = null; }
+  if(workerUrl){ try{ URL.revokeObjectURL(workerUrl); }catch(e){} workerUrl = null; }
+}
 function makeWorker(){
+  killWorker();
   try{
     var src = $('coreSrc').textContent + '\n;onmessage=function(e){var d=e.data,last=0;var o=RO.solve(d.P,{seed:d.seed,start:d.start,ms:d.ms,onTick:function(f,c){var t=Date.now();if(t-last>120){last=t;postMessage({tick:f,cost:c});}}});postMessage({done:o});};';
-    return new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
-  }catch(e){ return null; }
+    workerUrl = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));
+    return new Worker(workerUrl);
+  }catch(e){ killWorker(); return null; }
 }
+window.addEventListener('pagehide', killWorker);
 function setRunning(on){
   running = on; $('busy').hidden = !on;
   ['buildBtn', 'moreBtn', 'freshBtn', 'readBtn', 'sampleBtn', 'gapMinus', 'gapPlus', 'interSel'].forEach(function(id){ $(id).disabled = on; });
@@ -1199,7 +1207,7 @@ function build(mode){
   $('busyTxt').textContent = keep ? 'Fixing quick changes, keeping your order…' : 'Looking for an order…';
   function done(o){
     setRunning(false);
-    if(worker){ try{ worker.terminate(); }catch(e){} worker = null; }
+    killWorker();
     if(!o) return;
     if(S.shows.indexOf(sh) < 0){ renderAll(); say('This show was changed in another tab, so the new order was not kept. Press Build again.'); return; }
     if(show() !== sh || sh.routines !== routinesRef || o.length !== sh.routines.length){ renderAll(); return; }   // the list changed meanwhile
@@ -1219,7 +1227,7 @@ function build(mode){
       if(e.data.tick != null) $('busyBar').style.width = Math.round(e.data.tick * 100) + '%';
       if(e.data.done) done(e.data.done);
     };
-    worker.onerror = function(){ worker = null; setTimeout(function(){ done(RO.solve(P, {seed: seed, start: start, ms: 2500})); }, 30); };
+    worker.onerror = function(){ killWorker(); setTimeout(function(){ done(RO.solve(P, {seed: seed, start: start, ms: 2500})); }, 30); };
     worker.postMessage({P: P, seed: seed, start: start, ms: BUDGET_MS});
   } else {
     setTimeout(function(){ done(RO.solve(P, {seed: seed, start: start, ms: 2500})); }, 30);
@@ -1372,6 +1380,7 @@ document.addEventListener('pointermove', function(e){
   if(Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
   if(!drag.moved) return;
   var items = Array.prototype.slice.call(document.querySelectorAll('#roList .ri')), to = items.length;
+  if(!items.length) return;
   for(var i = 0; i < items.length; i++){ var r = items[i].getBoundingClientRect(); if(e.clientY < r.top + r.height / 2){ to = i; break; } }
   var target = to < items.length ? items[to] : null;
   if(target) target.parentNode.insertBefore(drag.line, target); else items[items.length - 1].parentNode.appendChild(drag.line);
@@ -1393,6 +1402,7 @@ function openMenu(p){
   closePop();
   if(running){ say('Wait for the order to finish, or press Stop.'); return; }
   var sh = show(), ri = sh.order[p], r = sh.routines[ri], li = document.querySelector('.ri[data-p="' + p + '"]');
+  if(!li || !r) return;
   var a1 = act1Of(sh), n = sh.routines.length;
   var d = document.createElement('div');
   d.className = 'pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Options for ' + r.name);
@@ -1630,7 +1640,7 @@ function copy(text, ev){
   function ok(){ say('Copied.'); track(ev); usedOwn(); uExport(); }
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function(){ fallback(); });
   else fallback();
-  function fallback(){ var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){ say('Couldn\'t copy. Select the text and copy by hand.'); } t.parentNode.removeChild(t); }
+  function fallback(){ var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); var copied = false; try{ copied = document.execCommand('copy'); }catch(e){} t.parentNode.removeChild(t); if(copied) ok(); else say('Couldn\'t copy. Select the text and copy by hand.'); }
 }
 
 /* ---------- pro ---------- */
@@ -1690,7 +1700,9 @@ function unlock(){
 function ownText(sh){ var t = sh.text.trim(); return (t !== '' && t !== SAMPLE.trim()) || (sh.routines.length > 0 && !sh.sample); }
 function backup(){ download('recital-order-backup.json', JSON.stringify(S, null, 1), 'application/json'); track('backup'); }
 function restore(file){
+  if(file.size > 5 * 1024 * 1024){ say('That file is too large to be a Recital Order backup.'); return; }
   var fr = new FileReader();
+  fr.onerror = function(){ say('Couldn\'t read that file.'); };
   fr.onload = function(){
     try{
       var o = JSON.parse(fr.result);
@@ -1747,7 +1759,7 @@ $('copyOrder').onclick = function(){ copy(orderText(), 'copy-order'); };
 $('shareBtn').onclick = function(){
   var t = shareLink();
   function ok(){ say('Link copied. Paste it into an email or message.'); trackOnce('share-copy'); }
-  function fallback(){ var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try{ document.execCommand('copy'); ok(); }catch(e){ say('Couldn\'t copy. The link is ' + t); } x.parentNode.removeChild(x); }
+  function fallback(){ var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); var copied = false; try{ copied = document.execCommand('copy'); }catch(e){} x.parentNode.removeChild(x); if(copied) ok(); else say('Couldn\'t copy. The link is ' + t); }
   try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fallback); else fallback(); }catch(e){ fallback(); }
 };
 $('printQuick').onclick = printQuick;
@@ -1805,7 +1817,7 @@ renderAll();
 recheckPro();
 /* 12-06 unified funnel: a browser that already holds their own list saved on an earlier day (or before these events existed) is a return */
 try{ if(uSizeNow()){ var uD = lsGet('ro.u.day', ''); if(!uD){ uD = '0000-before-1206'; lsSet('ro.u.day', uD); } if(uD < uDay()) uTrack('u-return'); } }catch(e){}
-try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } }); }).observe($('proSec')); }catch(e){}
+try{ var seenPro = false, proIO = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro){ seenPro = true; if(!isPro()) track('pro-view'); proIO.disconnect(); } }); }); proIO.observe($('proSec')); }catch(e){}
 if(GC_CODE && GC_CODE.indexOf('*') < 0){ var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count'); document.head.appendChild(gs); }
 (function(){
   var q = new URLSearchParams(location.search);
