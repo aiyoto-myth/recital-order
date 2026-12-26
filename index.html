@@ -38,6 +38,7 @@ main:focus{outline:none}
 .skip-link{position:absolute;left:12px;top:-100px;z-index:100;background:var(--tape);color:var(--tapeInk);padding:10px 16px;border-radius:8px;font-weight:700;text-decoration:none;border:2px solid var(--wing)}
 .skip-link:focus{top:12px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+input.sr-only:focus-visible + label{outline:3px solid var(--focus);outline-offset:2px}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 
 /* the wings: dark band with the title, like the black wall the running order gets taped to */
@@ -158,6 +159,7 @@ ol.ro{list-style:none;margin:0;padding:0}
 #proSec :focus-visible{outline:3px solid var(--tape);outline-offset:2px}
 #proSec .err{color:#ffb4a8}
 #proSec .okmsg{color:#9be3c4}
+#proSec .trust{font-size:14px;color:#e5dfd4;margin:6px 0 14px}
 .price{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:48px;line-height:1}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:700;z-index:20;max-width:92vw}
 .how{margin-top:26px}
@@ -322,8 +324,8 @@ Mia	Kim	Tiny Tots Ballet</code>
         </div>
         <div class="row" style="margin-top:12px">
           <button class="btn small ghost" id="backupBtn" type="button">Save a backup file</button>
+          <input type="file" id="restoreIn" class="sr-only" accept=".json,application/json">
           <label class="btn small ghost" for="restoreIn" style="cursor:pointer">Open a backup</label>
-          <input type="file" id="restoreIn" accept=".json,application/json" hidden>
         </div>
       </div>
     </section>
@@ -344,9 +346,10 @@ Mia	Kim	Tiny Tots Ballet</code>
     </div>
     <div>
       <div id="proBuy">
-        <p><a class="btn tape" id="buyLink" href="#" target="_blank" rel="noopener noreferrer">Get Pro: first month free</a></p>
+        <p style="margin-bottom:0"><a class="btn tape" id="buyLink" href="#" target="_blank" rel="noopener noreferrer">Get Pro: first month free</a></p>
+        <p class="trust">Secure checkout by Whop (Card, Apple Pay, PayPal). Receipt for your books &amp; 30-day refund guarantee.</p>
         <label for="proKey"><b>Already have Pro? Enter the email you paid with, or a gift code.</b></label>
-        <div class="row" style="margin-top:6px"><input type="text" id="proKey" autocomplete="email" placeholder="email you paid with, or gift code" style="flex:1 1 200px"><button class="btn ghost" id="proGo" type="button">Unlock</button></div>
+        <div class="row" style="margin-top:6px"><input type="text" id="proKey" autocomplete="email" placeholder="you@example.com or gift code" style="flex:1 1 230px"><button class="btn ghost" id="proGo" type="button">Unlock</button></div>
         <p id="proMsg" aria-live="polite"></p>
       </div>
       <div id="proState"></div>
@@ -1621,7 +1624,7 @@ function csv(){
 }
 function download(name, text, type){
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type})); a.download = name.replace(/[\\/:*?"<>|]+/g, '-');
-  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 500);
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
 }
 function copy(text, ev){
   function ok(){ say('Copied.'); track(ev); usedOwn(); uExport(); }
@@ -1663,10 +1666,12 @@ function unlock(){
   if(!v){ msg.innerHTML = '<span class="err">Type the email you paid with, or your gift code.</span>'; return; }
   if(v.indexOf('@') < 0){
     if(!window.crypto || !crypto.subtle){ msg.innerHTML = '<span class="err">This browser can\'t check codes. Try another browser.</span>'; return; }
+    unlocking = true; msg.textContent = 'Checking…';
     sha256hex(v.toUpperCase().replace(/\s+/g, '')).then(function(hx){ return giftAsk(hx).then(function(){ return hx; }); }).then(function(hx){
+      unlocking = false;
       if(GIFT.indexOf(hx) >= 0){ PRO = {gift: hx.slice(0, 12)}; lsSet(PROKEY, PRO); track('pro-gift'); track('gift-' + hx.slice(0, 8)); msg.textContent = ''; renderAll(); say('Pro unlocked. Enjoy!'); }
       else msg.innerHTML = '<span class="err">That code didn\'t match. Check the letter, or use the email you paid with.</span>';
-    }).catch(function(){ msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Check your connection and try again in a few minutes.</span>'; });
+    }).catch(function(e){ unlocking = false; msg.innerHTML = '<span class="err">' + (e && e.message === 'http 429' ? 'Too many attempts right now. Wait a minute and try again.' : 'Couldn\'t reach the checker. Check your connection and try again in a few minutes.') + '</span>'; });
     return;
   }
   unlocking = true; msg.textContent = 'Checking…';
@@ -1677,7 +1682,7 @@ function unlock(){
       if(j && j.ok && j.valid){ PRO = {email: v.toLowerCase(), checked: Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
       else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No purchase found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
       else throw new Error('bad reply');
-    }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Check your connection and try again in a few minutes.</span>'; });
+    }).catch(function(e){ unlocking = false; msg.innerHTML = '<span class="err">' + (e && e.message === 'http 429' ? 'Too many attempts right now. Wait a minute and try again.' : 'Couldn\'t reach the checker. Check your connection and try again in a few minutes.') + '</span>'; });
 }
 
 /* ---------- backup ---------- */
