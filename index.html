@@ -31,16 +31,23 @@ h1,h2,h3,.num{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-ser
 h2{font-weight:900;font-size:30px;text-transform:uppercase}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
+::placeholder{color:#595360;opacity:1}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+main:focus{outline:none}
+.skip-link{position:absolute;left:12px;top:-100px;z-index:100;background:var(--tape);color:var(--tapeInk);padding:10px 16px;border-radius:8px;font-weight:700;text-decoration:none;border:2px solid var(--wing)}
+.skip-link:focus{top:12px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 
 /* the wings: dark band with the title, like the black wall the running order gets taped to */
 .wings{background:var(--wing);color:var(--wingInk);padding:14px 0 26px;border-bottom:6px solid var(--tape)}
+.wings :focus-visible{outline:3px solid var(--tape);outline-offset:2px}
 .top{display:flex;align-items:center;gap:10px}
 .top b{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:22px;text-transform:uppercase;letter-spacing:.04em}
 .top .sp{flex:1}
-.top a{color:var(--wingInk);font-weight:700;text-decoration:none;border:2px solid var(--wingInk);border-radius:999px;padding:3px 14px}
+.top a{display:inline-flex;align-items:center;justify-content:center;color:var(--wingInk);font-weight:700;text-decoration:none;border:2px solid var(--wingInk);border-radius:999px;padding:5px 16px;min-height:38px;transition:background-color .15s ease,color .15s ease}
+.top a:hover{background:var(--wingInk);color:var(--wing)}
 .hero{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:end;margin-top:18px}
 .hero h1{font-weight:900;font-size:clamp(40px,7vw,78px);text-transform:uppercase}
 .hero h1 span{background:var(--tape);color:var(--tapeInk);padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
@@ -59,14 +66,19 @@ main{padding-bottom:60px}
 .panel > header{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
 .panel > header .num{font-weight:900;font-size:34px;color:var(--red)}
 .panel p{margin:6px 0}
-textarea{width:100%;min-height:210px;border:2px solid var(--line);border-radius:10px;padding:10px;background:#fff;font-size:15px;line-height:1.45;resize:vertical}
-textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
+textarea{width:100%;min-height:210px;border:2px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink);font-size:15px;line-height:1.45;resize:vertical}
+textarea:focus,input:focus,select:focus{border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{border:2px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:10px;padding:8px 14px;font-weight:700;line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 15px;font-weight:700;line-height:1.2;text-decoration:none;transition:background-color .15s ease,border-color .15s ease,transform .08s ease}
+.btn:hover:not(:disabled){background:#2e2936;border-color:#2e2936}
+.btn:active:not(:disabled){transform:translateY(1px)}
 .btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover:not(:disabled){background:var(--paper);border-color:var(--ink)}
+.wings .btn.ghost:hover:not(:disabled),#proSec .btn.ghost:hover:not(:disabled){background:rgba(244,239,230,.14);border-color:var(--wingInk)}
 .btn.tape{background:var(--tape);border-color:var(--tapeInk);color:var(--tapeInk)}
-.btn.small{padding:4px 10px;border-radius:8px;font-size:15px}
-.btn:disabled{opacity:.5;cursor:default}
+.btn.tape:hover:not(:disabled){background:#f7cf54;border-color:var(--tapeInk)}
+.btn.small{padding:5px 11px;border-radius:8px;font-size:15px}
+.btn:disabled{opacity:.55;cursor:default}
 .formats{font-size:15px;margin-top:8px}
 .formats summary{cursor:pointer;font-weight:700}
 .formats code{display:block;background:var(--paper);border-radius:6px;padding:6px 8px;margin:4px 0;white-space:pre-wrap;font-size:14px}
@@ -76,9 +88,11 @@ textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
 .rule{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
 .rule label{font-weight:700}
 .stepper{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
-.stepper button{border:0;background:var(--ink);color:var(--paper);width:38px;height:38px;font-size:22px;font-weight:700}
+.stepper button{border:0;background:var(--ink);color:var(--paper);width:44px;height:44px;font-size:22px;font-weight:700}
+.stepper button:hover:not(:disabled){background:#2e2936}
 .stepper output{min-width:44px;text-align:center;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:26px}
-select,input[type=text],input[type=email],input[type=search]{border:2px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;min-width:0}
+select,input[type=text],input[type=email],input[type=search]{border:2px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;color:var(--ink);min-width:0}
+input[type=checkbox]{accent-color:var(--ink);width:18px;height:18px;flex:0 0 auto;cursor:pointer}
 .hint{font-size:15px}
 .err{color:var(--redInk);font-weight:700}
 .okmsg{color:var(--ok);font-weight:700}
@@ -133,13 +147,15 @@ ol.ro{list-style:none;margin:0;padding:0}
 .pro-tag{font-size:12px;font-weight:700;background:var(--ink);color:var(--paper);border-radius:4px;padding:1px 6px;vertical-align:middle}
 .shows{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
 .shows button[aria-pressed=true]{background:var(--tape);border-color:var(--tapeInk);color:var(--tapeInk)}
-#proSec{margin-top:26px;background:var(--wing);color:var(--wingInk);border-radius:12px;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#proSec{margin-top:26px;background:var(--wing);color:var(--wingInk);border-radius:12px;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
 #proSec h2{color:var(--tape)}
 #proSec ul{margin:8px 0;padding-left:20px}
 #proSec .btn{border-color:var(--wingInk)}
 #proSec .btn.ghost{color:var(--wingInk)}
-#proSec .btn.tape{border-color:var(--tape)}
-#proSec input{border-color:#5a5260;background:#fff;color:var(--ink)}
+#proSec .btn.tape{border-color:var(--tape);padding:12px 22px;font-size:19px}
+#proSec input{border-color:#7d7385;background:#fff;color:var(--ink)}
+#proSec input:focus{border-color:var(--tape)}
+#proSec :focus-visible{outline:3px solid var(--tape);outline-offset:2px}
 #proSec .err{color:#ffb4a8}
 #proSec .okmsg{color:#9be3c4}
 .price{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:48px;line-height:1}
@@ -165,11 +181,20 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;font-size:15px}
   .hero{grid-template-columns:1fr}
   .grid{grid-template-columns:1fr}
   .grid.has-order > #s3{order:-1}
-  .grid.has-order #editList{display:inline-block}
+  .grid.has-order #editList{display:inline-flex}
   #proSec{grid-template-columns:1fr}
 }
+@media (max-width:760px){
+  .top a{min-height:44px;padding:6px 18px}
+  .btn,.btn.small{min-height:44px;padding:9px 14px}
+  select,input[type=text],input[type=email],input[type=search]{min-height:44px;padding:8px 10px}
+  .found .stepper button{width:44px;height:44px;font-size:20px}
+  .ri .h,.ri .menu{min-width:44px;min-height:44px}
+  input[type=checkbox]{width:20px;height:20px}
+  footer a{display:inline-block;padding:6px 2px}
+}
 @media (max-width:520px){
-  .ri{grid-template-columns:36px 26px minmax(0,1fr) 34px}
+  .ri{grid-template-columns:32px 44px minmax(0,1fr) 44px;gap:2px 6px}
   .ri .tags{grid-column:3 / 4;grid-row:2;justify-content:flex-start}
   .ri .tags:empty{display:none}
   .ri .menu{grid-row:1;grid-column:4}
@@ -202,7 +227,8 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;font-size:15px}
 </style>
 </head>
 <body>
-<div class="wings">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="wings">
   <div class="wrap">
     <div class="top"><b>Recital Order</b><span class="sp"></span><a href="#proSec">Pro</a></div>
     <div class="hero">
@@ -218,15 +244,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;font-size:15px}
       </ul>
     </div>
   </div>
-</div>
+</header>
 
-<main class="wrap">
+<main id="main" tabindex="-1" class="wrap">
   <div class="shows" id="shows"></div>
   <div class="grid">
     <div>
       <section class="panel" id="s1">
         <header><span class="num">1</span><h2>Your routines</h2></header>
         <p>One routine per line: its name, a colon, then the dancers. Or paste your class lists straight from a spreadsheet.</p>
+        <label class="sr-only" for="roster">Routines and dancers</label>
         <textarea id="roster" spellcheck="false" placeholder="Opening Number: Ava M, Mia K, Lily R, Nora T&#10;Tiny Tots Ballet (3-4): Zoe L, Ivy P&#10;Jazz II: Ava M, Lily R, Harper G&#10;Company Tap: Mia K, Lily R, Nora T&#10;Finale and bows:"></textarea>
         <div class="row" style="margin-top:8px">
           <button class="btn" id="readBtn" type="button">Read my list</button>
@@ -250,7 +277,7 @@ Mia	Kim	Tiny Tots Ballet</code>
         <header><span class="num">2</span><h2>Your rules</h2></header>
         <div class="rule">
           <label id="gapLbl">Numbers between a dancer's routines, at least</label>
-          <span class="stepper" role="group" aria-labelledby="gapLbl"><button type="button" id="gapMinus" aria-label="Fewer">−</button><output id="gapOut">3</output><button type="button" id="gapPlus" aria-label="More">+</button></span>
+          <span class="stepper" role="group" aria-labelledby="gapLbl"><button type="button" id="gapMinus" aria-label="Fewer numbers between routines">−</button><output id="gapOut">3</output><button type="button" id="gapPlus" aria-label="More numbers between routines">+</button></span>
         </div>
         <p class="hint">Fewer than this is a quick change. Many studios use 3. A dancer who needs more (or has a dresser and needs less) gets her own number: find her in the running order.</p>
         <div class="rule">
@@ -265,10 +292,10 @@ Mia	Kim	Tiny Tots Ballet</code>
     <section class="panel" id="s3">
       <div class="ohead">
         <h2 id="oTitle">Running order</h2>
-        <span id="stamp"></span>
+        <span id="stamp" aria-live="polite"></span>
       </div>
       <p class="meta" id="meta"></p>
-      <div id="busy" class="busy" hidden><span id="busyTxt">Looking for an order…</span><span class="bar"><i id="busyBar"></i></span><button class="btn small ghost" id="stopBtn" type="button">Stop</button></div>
+      <div id="busy" class="busy" role="status" aria-live="polite" hidden><span id="busyTxt">Looking for an order…</span><span class="bar"><i id="busyBar"></i></span><button class="btn small ghost" id="stopBtn" type="button">Stop</button></div>
       <div id="oTools" class="row" hidden>
         <button class="btn small" id="moreBtn" type="button">Look for fewer quick changes</button>
         <button class="btn small ghost" id="freshBtn" type="button">Start over from scratch</button>
@@ -344,7 +371,7 @@ Mia	Kim	Tiny Tots Ballet</code>
 </main>
 <footer><div class="wrap"><p style="margin:0">Recital Order is a small independent tool from Sam's Bench · <a href="https://samsbench.com/">All tools at samsbench.com</a>. Your lists never leave this browser.</p><p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></div></footer>
 <div id="printArea"></div>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="dlgWrap" id="dlg" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgBody"></div></div></div>
 
 <script id="coreSrc">
@@ -1519,13 +1546,13 @@ function orderPrintHtml(){
   var sh = show(); if(!sh.order) return '<p>Build a running order first, then print.</p>';
   var P = problem(sh), cs = RO.conflicts(P, sh.order), a1 = P.act1, bad = {};
   cs.forEach(function(c){ bad[c.b] = (bad[c.b] || []).concat(P.names[c.d]); });
-  var h = '<h1>' + esc(sh.name) + '</h1><p class="sub">Running order · ' + sh.routines.length + ' routines · about ' + hm(sh.routines.length * 3.5 + (a1 ? 15 : 0)) + ' · at least ' + sh.gap + ' numbers between a dancer\'s routines</p><table><tr><th>#</th><th>Routine</th><th>Dancers</th></tr>';
+  var h = '<h1>' + esc(sh.name) + '</h1><p class="sub">Running order · ' + sh.routines.length + ' routines · about ' + hm(sh.routines.length * 3.5 + (a1 ? 15 : 0)) + ' · at least ' + sh.gap + ' numbers between a dancer\'s routines</p><table><thead><tr><th scope="col">#</th><th scope="col">Routine</th><th scope="col">Dancers</th></tr></thead><tbody>';
   sh.order.forEach(function(ri, p){
     if(a1 && p === a1) h += '<tr class="ix"><td colspan="3">Intermission</td></tr>';
     var r = sh.routines[ri];
     h += '<tr><td class="n">' + (p + 1) + '</td><td><b>' + esc(r.name) + '</b>' + (bad[p] ? '<br><span class="warnq">Quick change: ' + esc(bad[p].join(', ')) + '</span>' : '') + '</td><td class="who">' + esc(r.dancers.join(', ')) + '</td></tr>';
   });
-  return h + '</table>' + foot();
+  return h + '</tbody></table>' + foot();
 }
 function printOrder(){
   if(!show().order) return;
@@ -1555,10 +1582,10 @@ function printQuick(){
   var sh = show(); if(!sh.order) return;
   var q = quickList(), P = q.P;
   function rows(list){ return list.map(function(x){ return '<tr><td class="n">' + (x.a + 1) + '</td><td><b>' + esc(P.names[x.d]) + '</b></td><td>#' + (x.a + 1) + ' ' + esc(sh.routines[sh.order[x.a]].name) + '</td><td>#' + (x.b + 1) + ' ' + esc(sh.routines[sh.order[x.b]].name) + '</td><td>' + (x.bt === 0 ? 'none' : x.bt) + '</td><td class="helper"></td></tr>'; }).join(''); }
-  var head = '<tr><th>After #</th><th>Dancer</th><th>Out of</th><th>Into</th><th>Numbers to change</th><th>Helper</th></tr>';
+  var head = '<thead><tr><th scope="col">After #</th><th scope="col">Dancer</th><th scope="col">Out of</th><th scope="col">Into</th><th scope="col">Numbers to change</th><th scope="col">Helper</th></tr></thead>';
   var h = '<h1>' + esc(sh.name) + '</h1><p class="sub">Backstage quick changes · rule: ' + sh.gap + ' numbers between a dancer\'s routines</p>';
-  h += '<h2>Quick changes: fewer numbers than the rule (' + q.hard.length + ')</h2>' + (q.hard.length ? '<table>' + head + rows(q.hard) + '</table>' : '<p>None.</p>');
-  h += '<h2>Right at the rule (' + q.limit.length + ')</h2>' + (q.limit.length ? '<table>' + head + rows(q.limit) + '</table>' : '<p>None.</p>');
+  h += '<h2>Quick changes: fewer numbers than the rule (' + q.hard.length + ')</h2>' + (q.hard.length ? '<table>' + head + '<tbody>' + rows(q.hard) + '</tbody></table>' : '<p>None.</p>');
+  h += '<h2>Right at the rule (' + q.limit.length + ')</h2>' + (q.limit.length ? '<table>' + head + '<tbody>' + rows(q.limit) + '</tbody></table>' : '<p>None.</p>');
   doPrint(h + foot(), 'print-quick');
 }
 function lastFirst(nm){ var p = nm.trim().split(/\s+/); if(nm.indexOf(',') >= 0) return nm.toLowerCase(); return (p.length > 1 ? p[p.length - 1] + ' ' + p.slice(0, -1).join(' ') : nm).toLowerCase(); }
